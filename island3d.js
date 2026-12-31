@@ -6,19 +6,19 @@
 (function () {
   'use strict';
 
-  // Exact 3D coordinates along the sculpted Okinawa island for Day 1 -> Day 11!
+  // Well-spaced 3D coordinates around Okinawa so pins never overlap & orbit feels centered
   const DAY_NODES = [
-    { day: 1,  pos: [-5.5, 0.56,  5.0], color: '#0284C7', short: '抵達那霸',   action: ['flights', '✈️ 機票訂單'] },
-    { day: 2,  pos: [-4.0, 0.62,  3.7], color: '#C2410C', short: '壺屋老街',   action: ['stays', '🏠 壺屋住宿'] },
-    { day: 3,  pos: [-3.3, 0.60,  2.8], color: '#D97706', short: '新都心會合', action: ['flights', '✈️ 阿公阿嬤航班'] },
-    { day: 4,  pos: [-0.2, 0.64, -0.1], color: '#0E6BA8', short: '取車進恩納', action: ['car', '🚗 ORIX 租車'] },
-    { day: 5,  pos: [ 0.5, 0.66, -0.8], color: '#0284C7', short: '琉球村海邊', action: ['stays', '🏠 恩納別墅61圖'] },
-    { day: 6,  pos: [ 3.2, 1.05, -2.5], color: '#0F9D6B', short: 'JUNGLIA',   action: ['zones', '🦖 北部攻略', 'north'] },
-    { day: 7,  pos: [ 4.4, 0.68, -4.4], color: '#DB2777', short: '古宇利櫻花', action: ['zones', '🌸 北部攻略', 'north'] },
-    { day: 8,  pos: [-1.4, 0.72, -1.6], color: '#B45309', short: '座喜味城',   action: ['zones', '🏰 恩納讀谷', 'onna'] },
-    { day: 9,  pos: [-2.0, 0.62,  1.2], color: '#7C3AED', short: '來客夢',     action: ['zones', '🏬 商場攻略', 'mall'] },
-    { day: 10, pos: [-0.7, 0.64, -0.9], color: '#0D9488', short: '恩納告別',   action: ['pack', '🎒 行李清單'] },
-    { day: 11, pos: [-4.8, 0.56,  4.6], color: '#E11D74', short: '美國村返台', action: ['qr', '🎟️ QR Code'] }
+    { day: 1,  pos: [-5.6, 0.56,  5.0], color: '#0284C7', short: '抵達那霸',   action: ['flights', '✈️ 機票訂單'] },
+    { day: 2,  pos: [-3.9, 0.62,  4.1], color: '#C2410C', short: '壺屋老街',   action: ['stays', '🏠 壺屋住宿'] },
+    { day: 3,  pos: [-2.9, 0.60,  2.5], color: '#D97706', short: '新都心會合', action: ['flights', '✈️ 阿公阿嬤航班'] },
+    { day: 4,  pos: [-0.4, 0.64,  0.5], color: '#0E6BA8', short: '取車進恩納', action: ['car', '🚗 ORIX 租車'] },
+    { day: 5,  pos: [ 1.2, 0.66, -0.5], color: '#0284C7', short: '琉球村海邊', action: ['stays', '🏠 恩納別墅61圖'] },
+    { day: 6,  pos: [ 3.3, 1.05, -2.1], color: '#0F9D6B', short: 'JUNGLIA',   action: ['zones', '🦖 北部攻略', 'north'] },
+    { day: 7,  pos: [ 4.5, 0.68, -4.4], color: '#DB2777', short: '古宇利櫻花', action: ['zones', '🌸 北部攻略', 'north'] },
+    { day: 8,  pos: [-1.4, 0.72, -1.9], color: '#B45309', short: '座喜味城',   action: ['zones', '🏰 恩納讀谷', 'onna'] },
+    { day: 9,  pos: [-1.6, 0.62,  1.9], color: '#7C3AED', short: '來客夢',     action: ['zones', '🏬 商場攻略', 'mall'] },
+    { day: 10, pos: [ 0.3, 0.64, -1.9], color: '#0D9488', short: '恩納告別',   action: ['pack', '🎒 行李清單'] },
+    { day: 11, pos: [-4.8, 0.56,  2.5], color: '#E11D74', short: '美國村返台', action: ['qr', '🎟️ QR Code'] }
   ];
 
   const DAY_PHOTO_MAP = {
@@ -172,16 +172,29 @@
       .i3d-stop.active small { color: #CBEAFF; }
 
       /* Connected Scrollable Stage Drawer */
+      .i3d-drawer-mask {
+        position: absolute; inset: 0; z-index: 21;
+        background: rgba(15,41,66,0.28); backdrop-filter: blur(2px);
+        display: none;
+      }
+      .i3d-drawer-mask.show { display: block; }
       .i3d-drawer {
         position: absolute; left: 10px; right: 10px; bottom: 72px; z-index: 22;
-        max-width: 440px; max-height: 62dvh; margin: 0 auto;
-        background: rgba(255,255,255,0.98); backdrop-filter: blur(14px);
+        max-width: 440px; max-height: 70dvh; margin: 0 auto;
+        background: #FFFFFF;
         border: 2.5px solid #0E6BA8; border-radius: 22px; overflow: hidden;
-        box-shadow: 0 18px 46px rgba(15,41,66,0.28);
+        box-shadow: 0 20px 50px rgba(15,41,66,0.32);
         display: none; flex-direction: column;
         animation: i3dUp 0.2s ease-out; touch-action: pan-y;
       }
       .i3d-drawer.show { display: flex; }
+      #island3dCanvasWrap.drawer-open .i3d-label { opacity: 0; pointer-events: none; }
+      .i3d-toast {
+        position: absolute; top: 96px; left: 50%; transform: translateX(-50%); z-index: 30;
+        background: #0F9D6B; color: #FFFFFF; font-size: 13.5px; font-weight: 900;
+        padding: 7px 16px; border-radius: 999px; box-shadow: 0 8px 20px rgba(15,157,107,0.35);
+        display: none; white-space: nowrap; pointer-events: none;
+      }
       @keyframes i3dUp { from { opacity: 0; transform: translateY(16px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
       .i3d-d-scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; }
       .i3d-d-scroll > * { flex-shrink: 0; }
@@ -236,6 +249,8 @@
           </div>
         </div>
         <div class="i3d-status-hud" id="i3dHud"></div>
+        <div class="i3d-toast" id="i3dToast"></div>
+        <div class="i3d-drawer-mask" id="i3dDrawerMask"></div>
         <div class="i3d-drawer" id="i3dDrawer">
           <button class="i3d-x" id="i3dDrawerClose">✕</button>
           <div class="i3d-d-scroll" id="i3dDrawerScroll"></div>
@@ -248,6 +263,7 @@
     document.getElementById('i3dBackBtn').addEventListener('click', closeIsland3D);
     document.getElementById('i3dResetBtn').addEventListener('click', resetCameraView);
     document.getElementById('i3dDrawerClose').addEventListener('click', closeDrawer);
+    document.getElementById('i3dDrawerMask').addEventListener('click', closeDrawer);
     document.getElementById('i3dNextOpenBtn').addEventListener('click', () => {
       if (activeIdx < 0) focusDay(getNextOpenIdx());
       else focusDay((activeIdx + 1) % DAY_NODES.length);
@@ -476,18 +492,73 @@
     updateCameraImmediate();
   }
 
+  function show3DToast(msg) {
+    const el = document.getElementById('i3dToast');
+    if (!el) return;
+    el.textContent = msg; el.style.display = 'block';
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.display = 'none'; }, 1700);
+  }
+
   function bindControls(canvas) {
     const getPinch = (ts) => Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY);
-    canvas.addEventListener('pointerdown', (e) => { pointerDown = true; dragMoved = false; lastPt = { x: e.clientX, y: e.clientY }; });
-    window.addEventListener('pointermove', (e) => {
-      if (!pointerDown || !isOpen || pinchDist !== null) return;
+
+    let touchDragging = false;
+    let touchStart = { x: 0, y: 0 };
+    let touchMoved = false;
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        touchDragging = false;
+        pinchDist = getPinch(e.touches);
+      } else if (e.touches.length === 1) {
+        touchDragging = true; touchMoved = false;
+        touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        lastPt = { x: touchStart.x, y: touchStart.y };
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (!isOpen) return;
+      if (e.touches.length === 2 && pinchDist !== null) {
+        e.preventDefault();
+        const d = getPinch(e.touches);
+        goalSpherical.radius = Math.max(7.2, Math.min(22, goalSpherical.radius - (d - pinchDist) * 0.04));
+        pinchDist = d;
+      } else if (touchDragging && e.touches.length === 1) {
+        e.preventDefault();
+        const x = e.touches[0].clientX, y = e.touches[0].clientY;
+        const dx = x - lastPt.x, dy = y - lastPt.y;
+        if (Math.hypot(x - touchStart.x, y - touchStart.y) > 8) touchMoved = true;
+        lastPt = { x, y };
+        goalSpherical.theta -= dx * 0.0095;
+        goalSpherical.phi = Math.max(0.45, Math.min(1.24, goalSpherical.phi - dy * 0.008));
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) pinchDist = null;
+      if (touchDragging && !touchMoved && e.changedTouches.length > 0) {
+        const t = e.changedTouches[0];
+        const rect = canvas.getBoundingClientRect();
+        const ndc = new THREE.Vector2(((t.clientX - rect.left) / rect.width) * 2 - 1, -((t.clientY - rect.top) / rect.height) * 2 + 1);
+        raycaster.setFromCamera(ndc, camera);
+        const hits = raycaster.intersectObjects(hitMeshes, false);
+        if (hits.length > 0) focusDay(hits[0].object.userData.dayIdx);
+      }
+      touchDragging = false;
+    }, { passive: true });
+
+    canvas.addEventListener('mousedown', (e) => { pointerDown = true; dragMoved = false; lastPt = { x: e.clientX, y: e.clientY }; });
+    window.addEventListener('mousemove', (e) => {
+      if (!pointerDown || !isOpen) return;
       const dx = e.clientX - lastPt.x, dy = e.clientY - lastPt.y;
       if (Math.abs(dx) + Math.abs(dy) > 4) dragMoved = true;
       lastPt = { x: e.clientX, y: e.clientY };
       goalSpherical.theta -= dx * 0.008;
-      goalSpherical.phi = Math.max(0.42, Math.min(1.26, goalSpherical.phi - dy * 0.007));
+      goalSpherical.phi = Math.max(0.45, Math.min(1.24, goalSpherical.phi - dy * 0.007));
     });
-    window.addEventListener('pointerup', (e) => {
+    window.addEventListener('mouseup', (e) => {
       if (!pointerDown || !isOpen) return;
       pointerDown = false;
       if (!dragMoved && e.target === canvas) {
@@ -498,17 +569,8 @@
         if (hits.length > 0) focusDay(hits[0].object.userData.dayIdx);
       }
     });
-    canvas.addEventListener('touchstart', (e) => { if (e.touches.length === 2) pinchDist = getPinch(e.touches); }, { passive: true });
-    canvas.addEventListener('touchmove', (e) => {
-      if (e.touches.length === 2 && pinchDist !== null) {
-        const d = getPinch(e.touches);
-        goalSpherical.radius = Math.max(6.2, Math.min(22, goalSpherical.radius - (d - pinchDist) * 0.035));
-        pinchDist = d;
-      }
-    }, { passive: true });
-    canvas.addEventListener('touchend', () => { pinchDist = null; }, { passive: true });
     canvas.addEventListener('wheel', (e) => {
-      if (isOpen) goalSpherical.radius = Math.max(6.2, Math.min(22, goalSpherical.radius + e.deltaY * 0.01));
+      if (isOpen) goalSpherical.radius = Math.max(7.2, Math.min(22, goalSpherical.radius + e.deltaY * 0.01));
     }, { passive: true });
   }
 
@@ -542,18 +604,20 @@
     const n = DAY_NODES[idx];
     if (!n) return;
     activeIdx = idx;
-    goalTarget.x = n.pos[0]; goalTarget.y = n.pos[1] + 0.35; goalTarget.z = n.pos[2];
-    goalSpherical.radius = 6.8;
-    goalSpherical.phi = 0.94;
+    goalTarget.x = n.pos[0] * 0.45; goalTarget.y = 0.5; goalTarget.z = n.pos[2] * 0.45;
+    goalSpherical.radius = 10.6;
+    goalSpherical.phi = 0.90;
     if (carGoalPos) carGoalPos.set(n.pos[0], n.pos[1] + 0.18, n.pos[2] + 0.42);
-    openDayDrawer(idx);
+    openDayDrawer(idx, false);
     refreshNodeStates();
   }
 
-  function openDayDrawer(idx) {
+  function openDayDrawer(idx, keepScroll) {
     const n = DAY_NODES[idx];
     const d = getDayData(n.day);
     if (!d) return;
+    const scEl = document.getElementById('i3dDrawerScroll');
+    const prevTop = scEl ? scEl.scrollTop : 0;
     const role = getRole();
     const P = window.PHOTOS || {};
     const pKeys = DAY_PHOTO_MAP[d.n] || [];
@@ -678,11 +742,19 @@
         </div>`;
     }
 
-    document.getElementById('i3dDrawerScroll').innerHTML = inner;
+    const wrapEl = document.getElementById('island3dCanvasWrap');
+    scEl.innerHTML = inner;
+    scEl.scrollTop = keepScroll ? prevTop : 0;
+    document.getElementById('i3dDrawerMask').classList.add('show');
     document.getElementById('i3dDrawer').classList.add('show');
+    if (wrapEl) wrapEl.classList.add('drawer-open');
   }
 
-  function closeDrawer() { document.getElementById('i3dDrawer').classList.remove('show'); }
+  function closeDrawer() {
+    document.getElementById('i3dDrawer').classList.remove('show');
+    const m = document.getElementById('i3dDrawerMask'); if (m) m.classList.remove('show');
+    const w = document.getElementById('island3dCanvasWrap'); if (w) w.classList.remove('drawer-open');
+  }
 
   function jumpFrom3D(targetTab, zFilter) {
     if (zFilter) window.zoneFilter = zFilter;
@@ -775,9 +847,10 @@
 
   function refresh3DDrawer() {
     if (!isOpen) return;
-    if (activeIdx >= 0) openDayDrawer(activeIdx);
+    if (activeIdx >= 0) openDayDrawer(activeIdx, true);
     refreshNodeStates();
   }
+  window.show3DToast = show3DToast;
 
   function openIsland3D() {
     buildOverlay();
@@ -791,10 +864,6 @@
     onResize();
     refreshNodeStates();
     if (!rafId) animate();
-    // Auto-focus today's/next uncompleted stage for kids!
-    if (isKidRole() && activeIdx < 0) {
-      setTimeout(() => { if (isOpen && activeIdx < 0) focusDay(getNextOpenIdx()); }, 260);
-    }
   }
 
   function closeIsland3D() {
