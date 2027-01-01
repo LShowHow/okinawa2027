@@ -1,5 +1,5 @@
-const CACHE_NAME = 'okinawa2027-v26';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './vendor/three.min.js', './island3d.js?v=25'];
+const CACHE_NAME = 'okinawa2027-v27';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './vendor/three.min.js', './island3d.js?v=27'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
