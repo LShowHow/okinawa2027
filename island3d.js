@@ -103,12 +103,13 @@
       leaf.position.y = 1.1;
       g.add(pine, leaf);
     } else if (dayNum === 7) {
-      // JUNGLIA 叢林山與熱氣球
-      const hill = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.75, 7), greenMat);
-      hill.position.y = 0.48;
-      const balloon = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.4 }));
-      balloon.position.set(0, 1.38, 0);
-      g.add(hill, balloon);
+      // 古宇利跨海大橋白拱橋＋心型岩
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.08, 10, 20, Math.PI), whiteMat);
+      arch.position.y = 0.22;
+      const heart = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 14), pinkMat);
+      heart.scale.set(1.15, 1.0, 0.7);
+      heart.position.set(0, 0.92, 0);
+      g.add(arch, heart);
     } else if (dayNum === 8) {
       // 海洋博＋八重岳櫻花樹
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.55, 8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
@@ -200,7 +201,7 @@
     const hills = [
       [1.8, 0.45, -4.8, 1.3, 0.9, 0x22c55e],
       [0.6, 0.45, -5.3, 1.1, 0.8, 0xf9a8d4], // 八重岳櫻花山
-      [2.6, 0.45, -5.6, 1.2, 1.0, 0x16a34a]  // JUNGLIA 叢林山
+      [2.6, 0.45, -5.6, 1.2, 1.0, 0x16a34a]  // 北部山原綠林
     ];
     hills.forEach(([x, y, z, r, h, col]) => {
       const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), new THREE.MeshStandardMaterial({ color: col, roughness: 0.7 }));
