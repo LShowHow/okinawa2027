@@ -10,6 +10,7 @@
   let containerEl = null;
   let isOpen = false;
   let isTouring = false;
+  let isFollowingCar = false;
   let tourDay = 1;
   let tourTimer = 0;
   let navMode = 'orbit'; // 'orbit' | 'pan'
@@ -145,62 +146,101 @@
     });
 
     g.add(lower, cabin, glass, frontWindshield, roofRack);
+    g.scale.set(1.48, 1.48, 1.48);
 
-    // 車頂迷你標牌「🚗 Serena」
-    const tag = makeLabelSprite('🚗 Serena', '#0284C7', false, 1.35, 0.50);
-    tag.position.set(0, 0.92, 0);
+    // 車頂醒目標牌「🚗 Serena」
+    const tag = makeLabelSprite('🚗 Serena', '#0284C7', false, 1.32, 0.48);
+    tag.position.set(0, 0.88, 0);
+    tag.renderOrder = 12;
     g.add(tag);
     return g;
   }
 
-  // ===== 全家 6 位年輕有活力立體人物（無老態、亮色度假穿搭＋頭頂迷你名牌） =====
+  // ===== 全家 6 位年輕有活力立體人物（放大 1.5 倍、亮色度假穿搭＋五官墨鏡＋腳底光環＋頭頂名牌） =====
   function buildFamilyCharacter(spec) {
     const g = new THREE.Group();
-    const s = spec.scale || 1.0;
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde2c8, roughness: 0.65 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: spec.hairColor || 0x1e293b, roughness: 0.7 });
-    const shirtMat = new THREE.MeshStandardMaterial({ color: spec.shirtColor, roughness: 0.45 });
-    const pantMat = new THREE.MeshStandardMaterial({ color: spec.pantColor || 0x334155, roughness: 0.65 });
+    const s = (spec.scale || 1.0) * 1.48;
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde2c8, roughness: 0.55 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: spec.hairColor || 0x1e293b, roughness: 0.65 });
+    const shirtMat = new THREE.MeshStandardMaterial({ color: spec.shirtColor, roughness: 0.4 });
+    const pantMat = new THREE.MeshStandardMaterial({ color: spec.pantColor || 0x334155, roughness: 0.6 });
+    const shoeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
 
-    // 兩條可擺動的腿
-    const legGeo = new THREE.CylinderGeometry(0.055 * s, 0.05 * s, 0.28 * s, 8);
-    const legL = new THREE.Mesh(legGeo, pantMat);
-    legL.position.set(-0.075 * s, 0.14 * s, 0);
-    const legR = new THREE.Mesh(legGeo, pantMat);
-    legR.position.set(0.075 * s, 0.14 * s, 0);
+    // 腳底白色小光環，讓人物在綠地上超級顯眼
+    const footRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.16 * s, 0.24 * s, 18),
+      new THREE.MeshBasicMaterial({ color: spec.shirtColor, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+    );
+    footRing.rotation.x = -Math.PI / 2;
+    footRing.position.y = 0.02;
+    g.add(footRing);
+
+    // 兩條可擺動的腿＋小白球鞋
+    const legGeo = new THREE.CylinderGeometry(0.062 * s, 0.056 * s, 0.28 * s, 8);
+    const shoeGeo = new THREE.BoxGeometry(0.09 * s, 0.06 * s, 0.14 * s);
+    const legL = new THREE.Group();
+    const legLMesh = new THREE.Mesh(legGeo, pantMat);
+    legLMesh.position.y = -0.14 * s;
+    const shoeL = new THREE.Mesh(shoeGeo, shoeMat);
+    shoeL.position.set(0, -0.27 * s, 0.03 * s);
+    legL.add(legLMesh, shoeL);
+    legL.position.set(-0.08 * s, 0.30 * s, 0);
+
+    const legR = new THREE.Group();
+    const legRMesh = new THREE.Mesh(legGeo, pantMat);
+    legRMesh.position.y = -0.14 * s;
+    const shoeR = new THREE.Mesh(shoeGeo, shoeMat);
+    shoeR.position.set(0, -0.27 * s, 0.03 * s);
+    legR.add(legRMesh, shoeR);
+    legR.position.set(0.08 * s, 0.30 * s, 0);
 
     // 活力上衣身體
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.115 * s, 0.135 * s, 0.34 * s, 10), shirtMat);
-    torso.position.y = 0.43 * s;
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.125 * s, 0.15 * s, 0.34 * s, 12), shirtMat);
+    torso.position.y = 0.46 * s;
 
     // 兩隻擺動手臂
-    const armGeo = new THREE.CylinderGeometry(0.042 * s, 0.04 * s, 0.26 * s, 8);
+    const armGeo = new THREE.CylinderGeometry(0.048 * s, 0.044 * s, 0.26 * s, 8);
     const armL = new THREE.Mesh(armGeo, shirtMat);
-    armL.position.set(-0.16 * s, 0.44 * s, 0);
+    armL.position.set(-0.175 * s, 0.46 * s, 0);
     const armR = new THREE.Mesh(armGeo, shirtMat);
-    armR.position.set(0.16 * s, 0.44 * s, 0);
+    armR.position.set(0.175 * s, 0.46 * s, 0);
 
-    // 頭部＋年輕深色髮型（活力造型）
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.155 * s, 12, 12), skinMat);
-    head.position.y = 0.74 * s;
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.162 * s, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
-    hair.position.y = 0.76 * s;
+    // 頭部＋五官＋年輕時尚髮型
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.17 * s, 14, 14), skinMat);
+    head.position.y = 0.78 * s;
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.178 * s, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+    hair.position.y = 0.80 * s;
 
-    // 小朋友或度假太陽帽點綴
+    // 雙眼或度假太陽眼鏡（+Z 為正面）
+    if (spec.shades) {
+      const shades = new THREE.Mesh(new THREE.BoxGeometry(0.22 * s, 0.06 * s, 0.05 * s), eyeMat);
+      shades.position.set(0, 0.79 * s, 0.15 * s);
+      g.add(shades);
+    } else {
+      [-0.055, 0.055].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022 * s, 8, 8), eyeMat);
+        eye.position.set(ex * s, 0.79 * s, 0.155 * s);
+        g.add(eye);
+      });
+    }
+
+    // 度假遮陽帽／棒球帽
     if (spec.capColor) {
-      const capMat = new THREE.MeshStandardMaterial({ color: spec.capColor, roughness: 0.4 });
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.15 * s, 0.16 * s, 0.06 * s, 12), capMat);
-      cap.position.y = 0.88 * s;
-      const brim = new THREE.Mesh(new THREE.BoxGeometry(0.20 * s, 0.025 * s, 0.14 * s), capMat);
-      brim.position.set(0, 0.86 * s, 0.12 * s);
+      const capMat = new THREE.MeshStandardMaterial({ color: spec.capColor, roughness: 0.38 });
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * s, 0.17 * s, 0.065 * s, 12), capMat);
+      cap.position.y = 0.93 * s;
+      const brim = new THREE.Mesh(new THREE.BoxGeometry(0.22 * s, 0.028 * s, 0.15 * s), capMat);
+      brim.position.set(0, 0.91 * s, 0.13 * s);
       g.add(cap, brim);
     }
 
     g.add(legL, legR, torso, armL, armR, head, hair);
 
-    // 頭頂可愛圓形名牌
-    const badge = makeLabelSprite(spec.label, spec.cssColor, false, 1.05, 0.42);
-    badge.position.set(0, 1.18 * s + 0.12, 0);
+    // 頭頂醒目圓角名牌
+    const badge = makeLabelSprite(spec.label, spec.cssColor, false, 1.55, 0.58);
+    badge.position.set(0, 1.24 * s + 0.22, 0);
+    badge.renderOrder = 11;
     g.add(badge);
 
     return { group: g, legL, legR, armL, armR, baseY: 0.56, spec };
@@ -494,12 +534,12 @@
 
     // 全家 6 位年輕有活力立體小人物沿島上公路與景點熱鬧巡遊！
     const familySpecs = [
-      { id: 'dad',       label: '爸爸', cssColor: '#0EA5E9', shirtColor: 0x0ea5e9, pantColor: 0x1e3a8a, hairColor: 0x1e293b, scale: 1.02, offset: 0.04, speed: 0.022, sideOff: 0.36 },
-      { id: 'mom',       label: '媽媽', cssColor: '#F43F5E', shirtColor: 0xf43f5e, pantColor: 0x334155, hairColor: 0x271912, scale: 0.96, offset: 0.20, speed: 0.022, sideOff: -0.34 },
-      { id: 'grandpa',   label: '阿公', cssColor: '#0F766E', shirtColor: 0x0f766e, pantColor: 0x1e293b, hairColor: 0x1f2937, scale: 1.00, offset: 0.37, speed: 0.021, sideOff: 0.32 },
-      { id: 'grandma',   label: '阿嬤', cssColor: '#D97706', shirtColor: 0xf59e0b, pantColor: 0x475569, hairColor: 0x292524, scale: 0.95, offset: 0.53, speed: 0.021, sideOff: -0.32 },
-      { id: 'hsingchen', label: '星晨', cssColor: '#7C3AED', shirtColor: 0x8b5cf6, pantColor: 0x312e81, hairColor: 0x1e293b, capColor: 0xf472b6, scale: 0.84, offset: 0.70, speed: 0.026, sideOff: 0.30 },
-      { id: 'renchieh',  label: '仁傑', cssColor: '#0284C7', shirtColor: 0x38bdf8, pantColor: 0x0f172a, hairColor: 0x1e293b, capColor: 0xfacc15, scale: 0.74, offset: 0.85, speed: 0.028, sideOff: -0.30 }
+      { id: 'dad',       label: '爸爸', cssColor: '#0EA5E9', shirtColor: 0x0ea5e9, pantColor: 0x1e3a8a, hairColor: 0x1e293b, shades: true,  scale: 1.02, offset: 0.05, speed: 0.020, sideOff: 0.22 },
+      { id: 'mom',       label: '媽媽', cssColor: '#F43F5E', shirtColor: 0xf43f5e, pantColor: 0x334155, hairColor: 0x271912, shades: true,  scale: 0.96, offset: 0.21, speed: 0.020, sideOff: -0.22 },
+      { id: 'grandpa',   label: '阿公', cssColor: '#0F766E', shirtColor: 0x0f766e, pantColor: 0x1e293b, hairColor: 0x1f2937, shades: true,  capColor: 0x14b8a6, scale: 1.00, offset: 0.38, speed: 0.019, sideOff: 0.22 },
+      { id: 'grandma',   label: '阿嬤', cssColor: '#D97706', shirtColor: 0xf59e0b, pantColor: 0x475569, hairColor: 0x292524, shades: false, capColor: 0xfb7185, scale: 0.95, offset: 0.54, speed: 0.019, sideOff: -0.22 },
+      { id: 'hsingchen', label: '星晨', cssColor: '#7C3AED', shirtColor: 0x8b5cf6, pantColor: 0x312e81, hairColor: 0x1e293b, capColor: 0xf472b6, scale: 0.86, offset: 0.71, speed: 0.023, sideOff: 0.20 },
+      { id: 'renchieh',  label: '仁傑', cssColor: '#0284C7', shirtColor: 0x38bdf8, pantColor: 0x0f172a, hairColor: 0x1e293b, capColor: 0xfacc15, scale: 0.78, offset: 0.86, speed: 0.024, sideOff: -0.20 }
     ];
     familyWalkers = familySpecs.map((sp) => {
       const ch = buildFamilyCharacter(sp);
@@ -563,6 +603,7 @@
       dragging = true;
       panDragging = (navMode === 'pan') || (e.button === 2) || (e.button === 1) || e.shiftKey;
       isTouring = false;
+      isFollowingCar = false;
       lastX = e.clientX;
       lastY = e.clientY;
       moved = 0;
@@ -634,11 +675,16 @@
 
     // 1. 白色 Nissan Serena 8 人座休旅車沿著沖繩 11 天路線順暢奔馳
     if (routeCurve && serenaMesh) {
-      const uCar = (sec * 0.036) % 1;
+      const uCar = (sec * 0.030) % 1;
       const pCar = routeCurve.getPointAt(uCar);
       const pNext = routeCurve.getPointAt((uCar + 0.012) % 1);
-      serenaMesh.position.set(pCar.x, 0.52 + Math.abs(Math.sin(sec * 10)) * 0.02, pCar.z);
-      serenaMesh.lookAt(pNext.x, 0.52, pNext.z);
+      serenaMesh.position.set(pCar.x, 0.56 + Math.abs(Math.sin(sec * 10)) * 0.02, pCar.z);
+      serenaMesh.lookAt(pNext.x, 0.56, pNext.z);
+      if (isFollowingCar && camState.targetLookAt) {
+        camState.targetLookAt.set(pCar.x, 0.85, pCar.z);
+        camState.targetRadius = 6.8;
+        camState.targetPhi = 0.82;
+      }
     }
 
     // 2. 全家 6 位年輕有活力立體小人物沿路線跑跳漫步
@@ -654,17 +700,17 @@
         const perpX = (-dirZ / len) * sp.sideOff;
         const perpZ = (dirX / len) * sp.sideOff;
         const stepPhase = sec * 8.5 + idx * 1.3;
-        const bounce = Math.abs(Math.sin(stepPhase)) * 0.09;
+        const bounce = Math.abs(Math.sin(stepPhase)) * 0.11;
 
-        w.group.position.set(p.x + perpX, 0.52 + bounce, p.z + perpZ);
-        w.group.lookAt(pn.x + perpX, 0.52 + bounce, pn.z + perpZ);
+        w.group.position.set(p.x + perpX, 0.56 + bounce, p.z + perpZ);
+        w.group.lookAt(pn.x + perpX, 0.56 + bounce, pn.z + perpZ);
 
         // 輕快手腳擺動
-        const swing = Math.sin(stepPhase) * 0.55;
+        const swing = Math.sin(stepPhase) * 0.62;
         w.legL.rotation.x = swing;
         w.legR.rotation.x = -swing;
-        w.armL.rotation.x = -swing * 0.85;
-        w.armR.rotation.x = swing * 0.85;
+        w.armL.rotation.x = -swing * 0.9;
+        w.armR.rotation.x = swing * 0.9;
       });
     }
 
@@ -736,12 +782,14 @@
     },
     resetView() {
       isTouring = false;
+      isFollowingCar = false;
       camState.targetTheta = 0.36;
       camState.targetPhi = 0.90;
       camState.targetRadius = 17.5;
       if (camState.targetLookAt) camState.targetLookAt.set(-1.2, 0.4, 0.4);
     },
     focusDay(dayNum) {
+      isFollowingCar = false;
       const c = window.OKINAWA_DATA && window.OKINAWA_DATA.games.mapCoords[dayNum];
       if (!c || !c.z3d || !camState.targetLookAt) return;
       camState.targetLookAt.set(c.z3d[0], 0.65, c.z3d[1]);
@@ -749,6 +797,7 @@
       camState.targetPhi = 0.80;
     },
     focusHub(hubId) {
+      isFollowingCar = false;
       const hubs = (window.OKINAWA_DATA && window.OKINAWA_DATA.games.mapHubs) || [];
       const h = hubs.find((x) => x.id === hubId);
       if (!h || !h.z3d || !camState.targetLookAt) return;
@@ -756,7 +805,13 @@
       camState.targetRadius = 9.0;
       camState.targetPhi = 0.78;
     },
+    toggleFollowCar() {
+      isTouring = false;
+      isFollowingCar = !isFollowingCar;
+      return isFollowingCar;
+    },
     toggleTour() {
+      isFollowingCar = false;
       isTouring = !isTouring;
       tourTimer = 2.6;
       return isTouring;
