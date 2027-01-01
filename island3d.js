@@ -10,6 +10,20 @@
   let isTouring = false;
   let tourDay = 1;
   let tourTimer = 0;
+  let navMode = 'orbit'; // 'orbit' | 'pan' (單指模式切換；雙指恆支援縮放＋平移偏移)
+
+  function panByScreenDelta(dx, dy) {
+    if (!camState.targetLookAt) return;
+    // 依據攝影機水平旋轉角 theta，將螢幕橫向/縱向拖曳換算成世界座標 XZ 平面偏移
+    const panScale = camState.radius * 0.0022;
+    const cosT = Math.cos(camState.theta);
+    const sinT = Math.sin(camState.theta);
+    // 螢幕右方 = (cosT, 0, -sinT)；螢幕上方(往前) = (-sinT, 0, -cosT)
+    const moveX = (-dx * cosT - dy * sinT) * panScale;
+    const moveZ = (dx * sinT - dy * cosT) * panScale;
+    camState.targetLookAt.x = Math.max(-6.5, Math.min(6.5, camState.targetLookAt.x + moveX));
+    camState.targetLookAt.z = Math.max(-8.5, Math.min(8.5, camState.targetLookAt.z + moveZ));
+  }
 
   // 平滑球座標攝影機狀態
   const camState = {
@@ -360,8 +374,12 @@
     const raycaster = new THREE.Raycaster();
     const ptr = new THREE.Vector2();
     let dragging = false;
+    let panDragging = false;
     let startX = 0, startY = 0, lastX = 0, lastY = 0, moved = 0;
     let pinchDist = 0;
+    let pinchMidX = 0, pinchMidY = 0;
+
+    dom.addEventListener('contextmenu', (e) => e.preventDefault());
 
     function handlePick(clientX, clientY) {
       const rect = dom.getBoundingClientRect();
@@ -393,6 +411,7 @@
     dom.addEventListener('pointerdown', (e) => {
       if (e.isPrimary === false) return;
       dragging = true;
+      panDragging = (navMode === 'pan') || (e.button === 2) || (e.button === 1) || e.shiftKey;
       isTouring = false;
       startX = lastX = e.clientX;
       startY = lastY = e.clientY;
@@ -405,35 +424,53 @@
       moved += Math.hypot(dx, dy);
       lastX = e.clientX;
       lastY = e.clientY;
-      camState.targetTheta -= dx * 0.0085;
-      camState.targetPhi = Math.max(0.36, Math.min(1.25, camState.targetPhi - dy * 0.007));
+      if (panDragging) {
+        panByScreenDelta(dx, dy);
+      } else {
+        camState.targetTheta -= dx * 0.0085;
+        camState.targetPhi = Math.max(0.36, Math.min(1.25, camState.targetPhi - dy * 0.007));
+      }
     });
     dom.addEventListener('pointerup', (e) => {
       if (!dragging || e.isPrimary === false) return;
       dragging = false;
+      panDragging = false;
       if (moved < 10) handlePick(e.clientX, e.clientY);
     });
+    dom.addEventListener('pointercancel', () => {
+      dragging = false;
+      panDragging = false;
+    });
 
-    // 雙指縮放（iOS / Android）
+    // 雙指同時支援「縮放」＋「平移偏移」（iOS / Android）
     dom.addEventListener('touchstart', (e) => {
       if (e.touches.length === 2) {
         dragging = false;
+        panDragging = false;
+        isTouring = false;
         pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        pinchMidX = (e.touches[0].clientX + e.touches[1].clientX) * 0.5;
+        pinchMidY = (e.touches[0].clientY + e.touches[1].clientY) * 0.5;
       }
     }, { passive: true });
     dom.addEventListener('touchmove', (e) => {
       if (e.touches.length === 2) {
         const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) * 0.5;
+        const midY = (e.touches[0].clientY + e.touches[1].clientY) * 0.5;
         if (pinchDist > 0) {
-          camState.targetRadius = Math.max(7.5, Math.min(24, camState.targetRadius - (d - pinchDist) * 0.04));
+          camState.targetRadius = Math.max(6.5, Math.min(26, camState.targetRadius - (d - pinchDist) * 0.04));
+          panByScreenDelta(midX - pinchMidX, midY - pinchMidY);
         }
         pinchDist = d;
+        pinchMidX = midX;
+        pinchMidY = midY;
       }
     }, { passive: true });
 
     dom.addEventListener('wheel', (e) => {
       e.preventDefault();
-      camState.targetRadius = Math.max(7.5, Math.min(24, camState.targetRadius + e.deltaY * 0.012));
+      camState.targetRadius = Math.max(6.5, Math.min(26, camState.targetRadius + e.deltaY * 0.012));
     }, { passive: false });
   }
 
@@ -536,6 +573,17 @@
       isTouring = !isTouring;
       tourTimer = 2.6;
       return isTouring;
+    },
+    toggleNavMode() {
+      navMode = (navMode === 'orbit') ? 'pan' : 'orbit';
+      return navMode;
+    },
+    setNavMode(mode) {
+      navMode = (mode === 'pan') ? 'pan' : 'orbit';
+      return navMode;
+    },
+    getNavMode() {
+      return navMode;
     },
     updateTrophies(trophies) {
       const set = new Set(trophies || []);
