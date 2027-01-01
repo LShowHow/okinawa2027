@@ -58,6 +58,51 @@
     ctx.closePath();
   }
 
+  function buildHubModel(hubId, colorHex) {
+    const g = new THREE.Group();
+    const baseMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.15 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.3, metalness: 0.5 });
+
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.88, 0.2, 24), goldMat);
+    ring.position.y = 0.1;
+    const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.24, 24), baseMat);
+    inner.position.y = 0.12;
+    g.add(ring, inner);
+
+    if (hubId === 'airport') {
+      // 機場跑道＋立體客機
+      const runway = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.06, 0.32), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+      runway.position.y = 0.26;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.85, 12), whiteMat);
+      body.rotation.z = Math.PI / 2;
+      body.position.y = 0.56;
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.92), baseMat);
+      wing.position.y = 0.56;
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.28, 4), baseMat);
+      tail.position.set(-0.36, 0.72, 0);
+      g.add(runway, body, wing, tail);
+    } else if (hubId === 'stay_naha') {
+      // 那霸壺屋雙層商店街民宿
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.72, 0.68), whiteMat);
+      b1.position.y = 0.56;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.64, 0.4, 4), baseMat);
+      roof.rotation.y = Math.PI / 4;
+      roof.position.y = 1.1;
+      g.add(b1, roof);
+    } else {
+      // 恩納 Blooming Season 海邊雙層獨棟別墅
+      const v1 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.44, 0.74), whiteMat);
+      v1.position.y = 0.44;
+      const v2 = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.42, 0.64), whiteMat);
+      v2.position.set(0.04, 0.86, 0);
+      const topRoof = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.12, 0.74), baseMat);
+      topRoof.position.set(0.04, 1.12, 0);
+      g.add(v1, v2, topRoof);
+    }
+    return g;
+  }
+
   function buildLandmarkModel(dayNum, colorHex) {
     const g = new THREE.Group();
     const baseMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.45, metalness: 0.1 });
@@ -265,6 +310,35 @@
       scene.add(lm);
     });
 
+    // 建立常駐「✈️ 那霸機場」、「🏠 壺屋住宿」、「🏡 恩納別墅」3 大地標點
+    (D.games.mapHubs || []).forEach((hub) => {
+      if (!hub.z3d) return;
+      const [hx, hz] = hub.z3d;
+      const hy = 0.55;
+      const colInt = parseInt(hub.color.replace('#', '0x'), 16);
+      const hm = buildHubModel(hub.id, colInt);
+      hm.position.set(hx, hy, hz);
+      hm.userData = { hubId: hub.id };
+
+      const hit = new THREE.Mesh(
+        new THREE.SphereGeometry(1.25, 10, 10),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hit.position.y = 0.75;
+      hit.userData = { hubId: hub.id };
+      hm.add(hit);
+      landmarkMeshes.push(hit);
+
+      const sp = makeLabelSprite(`${hub.icon} ${hub.shortLabel}`, hub.color, false);
+      sp.scale.set(2.35, 0.86, 1);
+      sp.position.set(0, 2.05, 0);
+      sp.userData = { hubId: hub.id };
+      hm.add(sp);
+      landmarkMeshes.push(sp);
+
+      scene.add(hm);
+    });
+
     // 3D 發光旅行路徑
     routeCurve = new THREE.CatmullRomCurve3(routePts);
     const tubeGeo = new THREE.TubeGeometry(routeCurve, 80, 0.08, 8, false);
@@ -296,7 +370,16 @@
       raycaster.setFromCamera(ptr, camera);
       const hits = raycaster.intersectObjects(landmarkMeshes, false);
       if (hits.length > 0) {
-        const dayNum = hits[0].object.userData.day;
+        const ud = hits[0].object.userData || {};
+        if (ud.hubId) {
+          isTouring = false;
+          window.Island3D.focusHub(ud.hubId);
+          if (typeof window.onIsland3DSelectHub === 'function') {
+            window.onIsland3DSelectHub(ud.hubId);
+          }
+          return;
+        }
+        const dayNum = ud.day;
         if (dayNum) {
           isTouring = false;
           window.Island3D.focusDay(dayNum);
@@ -440,6 +523,14 @@
       camState.targetLookAt.set(c.z3d[0], 0.7, c.z3d[1]);
       camState.targetRadius = 9.5;
       camState.targetPhi = 0.82;
+    },
+    focusHub(hubId) {
+      const hubs = (window.OKINAWA_DATA && window.OKINAWA_DATA.games.mapHubs) || [];
+      const h = hubs.find((x) => x.id === hubId);
+      if (!h || !h.z3d || !camState.targetLookAt) return;
+      camState.targetLookAt.set(h.z3d[0], 0.75, h.z3d[1]);
+      camState.targetRadius = 9.2;
+      camState.targetPhi = 0.8;
     },
     toggleTour() {
       isTouring = !isTouring;
