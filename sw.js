@@ -1,4 +1,4 @@
-const CACHE_NAME = 'okinawa2027-v19';
+const CACHE_NAME = 'okinawa2027-v20';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './vendor/three.min.js', './island3d.js'];
 
 self.addEventListener('install', (e) => {
